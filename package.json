@@ -25,7 +25,10 @@
     "keywords": [
         "react-native"
     ],
-    "repository": "https://github.com/klippa-app/react-native-klippa-identity-verification-sdk",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/klippa-app/react-native-klippa-identity-verification-sdk.git"
+    },
     "author": {
         "name": "Robin Farmer",
         "email": "robin@klippa.com"
