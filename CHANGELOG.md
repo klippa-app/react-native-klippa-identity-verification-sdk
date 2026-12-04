@@ -1,3 +1,8 @@
+## 0.0.23
+
+* Bump Android to 0.7.21 and iOS to 0.7.1.
+* Bug fixes and improvements.
+
 ## 0.0.22
 
 * Bump iOS to 0.7.0, which adds support for arm64 simulators on Apple Silicon Macs.
