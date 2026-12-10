@@ -218,7 +218,7 @@ extension KlippaIdentityVerificationSdk: IdentityBuilderDelegate {
     // MARK: Builder Delegate
 
     func identityVerificationFinished() {
-        _resolve?(failureReasonsPayload())
+        _resolve?(_builder?.isDebug == true ? failureReasonsPayload() : nil)
         _resolve = nil
         _builder = nil
     }
@@ -244,18 +244,18 @@ extension KlippaIdentityVerificationSdk: IdentityBuilderDelegate {
                 return "Retry Limit Reached"
             }
         }()
-        _reject?(E_CANCELED, errorMessage, failureReasonsError())
+        _reject?(E_CANCELED, errorMessage, _builder?.isDebug == true ? failureReasonsError() : nil)
         _reject = nil
         _builder = nil
     }
 
     func identityVerificationContactSupportPressed() {
-        _reject?(E_SUPPORT_PRESSED, "Contact support pressed", failureReasonsError())
+        _reject?(E_SUPPORT_PRESSED, "Contact support pressed", _builder?.isDebug == true ? failureReasonsError() : nil)
         _reject = nil
         _builder = nil
     }
 
-    // Always present, empty unless isDebug is true.
+    // Only used when isDebug is true; otherwise results are exactly as before (nil).
     private func failureReasonsPayload() -> [String: Any] {
         return ["failureReasons": _builder?.failureReasonDictionaries ?? []]
     }

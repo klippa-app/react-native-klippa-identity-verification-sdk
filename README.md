@@ -179,15 +179,17 @@ identityBuilder.isDebug = true
 
 #### Failure reasons (debug mode)
 
-Set `identityBuilder.isDebug = true` (see above, no extra flag). The result has a `failureReasons` array: `{ step, reason, attempt, timestamp }` (`timestamp` is epoch ms). It is always present and `[]` when `isDebug` is off. Requires native SDK versions that support failure reasons.
+Set `identityBuilder.isDebug = true` (see above, no extra flag). Only then the result carries `failureReasons`: `{ step, reason, attempt, timestamp }[]` (`timestamp` is epoch ms). With `isDebug` off, results and errors are exactly as before (resolves `null`, no extra error fields). Requires native SDK versions that support failure reasons.
 
 ```javascript
+import { startSession, getFailureReasons } from 'react-native-klippa-identity-verification-sdk';
+
 startSession(identityBuilder, "{your-session-token}")
-  .then((result) => console.log(result.failureReasons))   // on finish
-  .catch((e) => console.log(e.code, e.userInfo.failureReasons)) // on cancel/error
+  .then((result) => console.log(getFailureReasons(result)))   // on finish
+  .catch((e) => console.log(e.code, getFailureReasons(e)))    // on cancel/error
 ```
 
-Steps: `nfc`, `mrz`, `document_capture`, `document_validation`, `selfie`, `session`. `reason` is a token such as `TimeOutError`, `InvalidMRZKey`, `ChipError:6982`, `ValidationFailed:<ResultCode>`, `RetryLimitReached`, `NetworkError`. User cancel is not a failure reason. Contains no personal data.
+`getFailureReasons` returns `[]` when absent. Steps: `nfc`, `mrz`, `document_capture`, `document_validation`, `selfie`, `session`. `reason` is a token such as `TimeOutError`, `InvalidMRZKey`, `ChipError:6982`, `ValidationFailed:<ResultCode>`, `RetryLimitReached`, `NetworkError`. User cancel is not a failure reason. Contains no personal data.
 
 #### Intro / Success screens
 

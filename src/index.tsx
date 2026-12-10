@@ -15,13 +15,21 @@ export interface FailureReason {
 }
 
 export interface IdentityResult {
-    /** Always present. Empty unless `isDebug` is true. */
     failureReasons: Array<FailureReason>
 }
 
-/** Rejections also carry `userInfo.failureReasons` (empty unless `isDebug` is true). */
-export function startSession(builder: IdentityBuilder, sessionToken: string): Promise<IdentityResult> {
+/**
+ * Resolves `null` (as before) unless `isDebug` is true, then `{ failureReasons }`.
+ * Rejections carry `userInfo.failureReasons` only when `isDebug` is true.
+ */
+export function startSession(builder: IdentityBuilder, sessionToken: string): Promise<IdentityResult | null> {
     return KlippaIdentityVerificationSdk.startSession(builder, sessionToken)
+}
+
+/** Failure reasons from a resolved result or a rejection. `[]` when absent (e.g. `isDebug` is off). */
+export function getFailureReasons(resultOrError: any): Array<FailureReason> {
+    const reasons = resultOrError?.failureReasons ?? resultOrError?.userInfo?.failureReasons
+    return Array.isArray(reasons) ? reasons : []
 }
 
 export enum KIVLanguage {

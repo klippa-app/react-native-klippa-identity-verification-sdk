@@ -28,6 +28,7 @@ class KlippaIdentityVerificationSdkModule(private val reactContext: ReactApplica
     }
 
     private var _promise: Promise? = null
+    private var _isDebug: Boolean = false
 
     override fun getName(): String {
         return NAME
@@ -79,6 +80,7 @@ class KlippaIdentityVerificationSdkModule(private val reactContext: ReactApplica
         promise: Promise
     ) {
         this._promise = promise
+        this._isDebug = config.toHashMap()["isDebug"] as? Boolean ?: false
 
         val builder = setupIdentityBuilder(sessionToken, config.toHashMap())
 
@@ -207,17 +209,29 @@ class KlippaIdentityVerificationSdkModule(private val reactContext: ReactApplica
     }
 
     private fun identityVerificationFinished(failureReasons: List<FailureReason>) {
-        _promise?.resolve(failureReasonsMap(failureReasons))
+        if (_isDebug) {
+            _promise?.resolve(failureReasonsMap(failureReasons))
+        } else {
+            _promise?.resolve(null)
+        }
         _promise = null
     }
 
     private fun identityVerificationCanceled(message: String, failureReasons: List<FailureReason>) {
-        _promise?.reject(E_CANCELED, message, failureReasonsMap(failureReasons))
+        if (_isDebug) {
+            _promise?.reject(E_CANCELED, message, failureReasonsMap(failureReasons))
+        } else {
+            _promise?.reject(E_CANCELED, message)
+        }
         _promise = null
     }
 
     private fun identityVerificationContactSupportPressed(message: String, failureReasons: List<FailureReason>) {
-        _promise?.reject(E_SUPPORT_PRESSED, message, failureReasonsMap(failureReasons))
+        if (_isDebug) {
+            _promise?.reject(E_SUPPORT_PRESSED, message, failureReasonsMap(failureReasons))
+        } else {
+            _promise?.reject(E_SUPPORT_PRESSED, message, null)
+        }
         _promise = null
     }
 
