@@ -177,6 +177,20 @@ To display extra debug info, add the following to the builder:
 identityBuilder.isDebug = true
 ```
 
+#### Failure reasons (debug mode)
+
+Set `identityBuilder.isDebug = true` (see above, no extra flag). Only then the result carries `failureReasons`: `{ step, reason, attempt, timestamp }[]` (`timestamp` is epoch ms). With `isDebug` off, results and errors are exactly as before (resolves `null`, no extra error fields). `isDebug` also makes the native SDKs use the Klippa test backend; never ship with it on. Requires native SDK versions that support failure reasons.
+
+```javascript
+import { startSession, getFailureReasons } from 'react-native-klippa-identity-verification-sdk';
+
+startSession(identityBuilder, "{your-session-token}")
+  .then((result) => console.log(getFailureReasons(result)))   // on finish (`result` is typed void, the helper accepts it)
+  .catch((e) => console.log(e.code, getFailureReasons(e)))    // on cancel/error
+```
+
+`getFailureReasons(value: unknown)` accepts the resolved value or the error and returns `[]` when absent; `startSession` is still typed `Promise<void>`. Steps: `nfc`, `mrz`, `document_capture`, `document_validation`, `selfie`, `session`. `reason` is a token such as `TimeOutError`, `InvalidMRZKey`, `ChipError:6982`, `ValidationFailed:<ResultCode>`, `RetryLimitReached`, `NetworkError`. User cancel is not a failure reason. Contains no personal data.
+
 #### Intro / Success screens
 
 To configure whether to show intro/success screens, add the following to the builder:

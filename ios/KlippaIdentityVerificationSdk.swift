@@ -9,6 +9,7 @@ class KlippaIdentityVerificationSdk: NSObject {
 
     private var _resolve: RCTPromiseResolveBlock? = nil
     private var _reject: RCTPromiseRejectBlock? = nil
+    private var _builder: IdentityBuilder? = nil
 
     // MARK: Start session
 
@@ -23,10 +24,15 @@ class KlippaIdentityVerificationSdk: NSObject {
         _reject = reject
 
         let identityBuilder = setupIdentityBuilder(sessionToken: sessionToken, with: config)
+        _builder = identityBuilder
 
         let viewController = identityBuilder.build()
-        let rootViewController = UIApplication.shared.keyWindow?.rootViewController
-        rootViewController?.show(viewController, sender: self)
+        guard let rootViewController = UIApplication.shared.keyWindow?.rootViewController else {
+            // Nothing to present on (same as before: the promise is not settled); do not keep the builder.
+            _builder = nil
+            return
+        }
+        rootViewController.show(viewController, sender: self)
 
     }
 
@@ -216,8 +222,9 @@ extension KlippaIdentityVerificationSdk: IdentityBuilderDelegate {
     // MARK: Builder Delegate
 
     func identityVerificationFinished() {
-        _resolve?(nil)
+        _resolve?(_builder?.isDebug == true ? failureReasonsPayload() : nil)
         _resolve = nil
+        _builder = nil
     }
 
     func identityVerificationCanceled(withError error: KlippaError) {
@@ -241,13 +248,25 @@ extension KlippaIdentityVerificationSdk: IdentityBuilderDelegate {
                 return "Retry Limit Reached"
             }
         }()
-        _reject?(E_CANCELED, errorMessage, nil)
+        _reject?(E_CANCELED, errorMessage, _builder?.isDebug == true ? failureReasonsError() : nil)
         _reject = nil
+        _builder = nil
     }
 
     func identityVerificationContactSupportPressed() {
-        _reject?(E_SUPPORT_PRESSED, "Contact support pressed", nil)
+        _reject?(E_SUPPORT_PRESSED, "Contact support pressed", _builder?.isDebug == true ? failureReasonsError() : nil)
         _reject = nil
+        _builder = nil
+    }
+
+    // Only used when isDebug is true; otherwise results are exactly as before (nil).
+    private func failureReasonsPayload() -> [String: Any] {
+        return ["failureReasons": _builder?.failureReasonDictionaries ?? []]
+    }
+
+    // Attached as the error's userInfo, so JS gets `error.userInfo.failureReasons`.
+    private func failureReasonsError() -> NSError {
+        return NSError(domain: "KlippaIdentityVerification", code: 0, userInfo: failureReasonsPayload())
     }
 
 

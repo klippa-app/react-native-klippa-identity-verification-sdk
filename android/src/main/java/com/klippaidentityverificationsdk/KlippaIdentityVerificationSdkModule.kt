@@ -7,8 +7,13 @@ import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactContextBaseJavaModule
 import com.facebook.react.bridge.ReactMethod
+import com.facebook.react.bridge.Arguments
+import com.facebook.react.bridge.WritableArray
+import com.facebook.react.bridge.WritableMap
 import com.facebook.react.bridge.ReadableMap
+import com.klippa.identity_verification.modules.base.FailureReason
 import com.klippa.identity_verification.modules.base.IdentitySession
+import com.klippa.identity_verification.modules.base.IdentitySessionResult
 import com.klippa.identity_verification.modules.base.IdentitySessionResultCode
 
 class KlippaIdentityVerificationSdkModule(private val reactContext: ReactApplicationContext) :
@@ -23,6 +28,7 @@ class KlippaIdentityVerificationSdkModule(private val reactContext: ReactApplica
     }
 
     private var _promise: Promise? = null
+    private var _isDebug: Boolean = false
 
     override fun getName(): String {
         return NAME
@@ -37,11 +43,13 @@ class KlippaIdentityVerificationSdkModule(private val reactContext: ReactApplica
         ) {
             super.onActivityResult(activity, requestCode, resultCode, data)
 
-            val mappedResultCode = IdentitySessionResultCode.mapResultCode(resultCode)
+            val sessionResult = IdentitySessionResult.fromActivityResult(resultCode, data)
+            val mappedResultCode = sessionResult.code
+            val failureReasons = sessionResult.failureReasons
             when (mappedResultCode) {
-                IdentitySessionResultCode.FINISHED -> identityVerificationFinished()
+                IdentitySessionResultCode.FINISHED -> identityVerificationFinished(failureReasons)
                 IdentitySessionResultCode.CONTACT_SUPPORT_PRESSED -> identityVerificationContactSupportPressed(
-                    mappedResultCode.message()
+                    mappedResultCode.message(), failureReasons
                 )
 
                 IdentitySessionResultCode.INSUFFICIENT_PERMISSIONS,
@@ -55,7 +63,7 @@ class KlippaIdentityVerificationSdkModule(private val reactContext: ReactApplica
                 IdentitySessionResultCode.INCORRECT_SESSION_SETUP,
                 IdentitySessionResultCode.ALLOW_PICTURE_FALLBACK_DISABLED,
                 IdentitySessionResultCode.RETRY_LIMIT_REACHED -> identityVerificationCanceled(
-                    mappedResultCode.message()
+                    mappedResultCode.message(), failureReasons
                 )
             }
         }
@@ -72,6 +80,7 @@ class KlippaIdentityVerificationSdkModule(private val reactContext: ReactApplica
         promise: Promise
     ) {
         this._promise = promise
+        this._isDebug = config.toHashMap()["isDebug"] as? Boolean ?: false
 
         val builder = setupIdentityBuilder(sessionToken, config.toHashMap())
 
@@ -179,19 +188,50 @@ class KlippaIdentityVerificationSdkModule(private val reactContext: ReactApplica
         }
     }
 
-    private fun identityVerificationFinished() {
-        _promise?.resolve(null)
+    private fun failureReasonsArray(failureReasons: List<FailureReason>): WritableArray {
+        val array = Arguments.createArray()
+        failureReasons.forEach {
+            val map = Arguments.createMap()
+            map.putString("step", it.step)
+            map.putString("reason", it.reason)
+            map.putInt("attempt", it.attempt)
+            // epoch ms does not fit an Int; JS numbers are doubles
+            map.putDouble("timestamp", it.timestamp.toDouble())
+            array.pushMap(map)
+        }
+        return array
+    }
+
+    private fun failureReasonsMap(failureReasons: List<FailureReason>): WritableMap {
+        val map = Arguments.createMap()
+        map.putArray("failureReasons", failureReasonsArray(failureReasons))
+        return map
+    }
+
+    private fun identityVerificationFinished(failureReasons: List<FailureReason>) {
+        if (_isDebug) {
+            _promise?.resolve(failureReasonsMap(failureReasons))
+        } else {
+            _promise?.resolve(null)
+        }
         _promise = null
     }
 
-
-    private fun identityVerificationCanceled(message: String) {
-        _promise?.reject(E_CANCELED, message)
+    private fun identityVerificationCanceled(message: String, failureReasons: List<FailureReason>) {
+        if (_isDebug) {
+            _promise?.reject(E_CANCELED, message, failureReasonsMap(failureReasons))
+        } else {
+            _promise?.reject(E_CANCELED, message)
+        }
         _promise = null
     }
 
-    private fun identityVerificationContactSupportPressed(message: String) {
-        _promise?.reject(E_SUPPORT_PRESSED, message, null)
+    private fun identityVerificationContactSupportPressed(message: String, failureReasons: List<FailureReason>) {
+        if (_isDebug) {
+            _promise?.reject(E_SUPPORT_PRESSED, message, failureReasonsMap(failureReasons))
+        } else {
+            _promise?.reject(E_SUPPORT_PRESSED, message, null)
+        }
         _promise = null
     }
 
