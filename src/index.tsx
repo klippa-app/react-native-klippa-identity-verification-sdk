@@ -19,16 +19,18 @@ export interface IdentityResult {
 }
 
 /**
- * Resolves `null` (as before) unless `isDebug` is true, then `{ failureReasons }`.
- * Rejections carry `userInfo.failureReasons` only when `isDebug` is true.
+ * Resolves `null` (as before) unless `isDebug` is true, then `{ failureReasons }`
+ * (read it with `getFailureReasons`). Rejections carry `userInfo.failureReasons`
+ * only when `isDebug` is true.
  */
-export function startSession(builder: IdentityBuilder, sessionToken: string): Promise<IdentityResult | null> {
+export function startSession(builder: IdentityBuilder, sessionToken: string): Promise<void> {
     return KlippaIdentityVerificationSdk.startSession(builder, sessionToken)
 }
 
-/** Failure reasons from a resolved result or a rejection. `[]` when absent (e.g. `isDebug` is off). */
-export function getFailureReasons(resultOrError: any): Array<FailureReason> {
-    const reasons = resultOrError?.failureReasons ?? resultOrError?.userInfo?.failureReasons
+/** Failure reasons from the resolved value of `startSession` or a rejection. `[]` when absent (e.g. `isDebug` is off). */
+export function getFailureReasons(value: unknown): Array<FailureReason> {
+    const v = value as any
+    const reasons = v?.failureReasons ?? v?.userInfo?.failureReasons
     return Array.isArray(reasons) ? reasons : []
 }
 

@@ -185,11 +185,11 @@ Set `identityBuilder.isDebug = true` (see above, no extra flag). Only then the r
 import { startSession, getFailureReasons } from 'react-native-klippa-identity-verification-sdk';
 
 startSession(identityBuilder, "{your-session-token}")
-  .then((result) => console.log(getFailureReasons(result)))   // on finish
+  .then((result) => console.log(getFailureReasons(result)))   // on finish (`result` is typed void, the helper accepts it)
   .catch((e) => console.log(e.code, getFailureReasons(e)))    // on cancel/error
 ```
 
-`getFailureReasons` returns `[]` when absent. Steps: `nfc`, `mrz`, `document_capture`, `document_validation`, `selfie`, `session`. `reason` is a token such as `TimeOutError`, `InvalidMRZKey`, `ChipError:6982`, `ValidationFailed:<ResultCode>`, `RetryLimitReached`, `NetworkError`. User cancel is not a failure reason. Contains no personal data.
+`getFailureReasons(value: unknown)` accepts the resolved value or the error and returns `[]` when absent; `startSession` is still typed `Promise<void>`. Steps: `nfc`, `mrz`, `document_capture`, `document_validation`, `selfie`, `session`. `reason` is a token such as `TimeOutError`, `InvalidMRZKey`, `ChipError:6982`, `ValidationFailed:<ResultCode>`, `RetryLimitReached`, `NetworkError`. User cancel is not a failure reason. Contains no personal data.
 
 #### Intro / Success screens
 
