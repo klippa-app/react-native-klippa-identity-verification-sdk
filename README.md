@@ -177,6 +177,18 @@ To display extra debug info, add the following to the builder:
 identityBuilder.isDebug = true
 ```
 
+#### Failure reasons (debug mode)
+
+Set `identityBuilder.isDebug = true` (see above, no extra flag). The result has a `failureReasons` array: `{ step, reason, attempt, timestamp }` (`timestamp` is epoch ms). It is always present and `[]` when `isDebug` is off. Requires native SDK versions that support failure reasons.
+
+```javascript
+startSession(identityBuilder, "{your-session-token}")
+  .then((result) => console.log(result.failureReasons))   // on finish
+  .catch((e) => console.log(e.code, e.userInfo.failureReasons)) // on cancel/error
+```
+
+Steps: `nfc`, `mrz`, `document_capture`, `document_validation`, `selfie`, `session`. `reason` is a token such as `TimeOutError`, `InvalidMRZKey`, `ChipError:6982`, `ValidationFailed:<ResultCode>`, `RetryLimitReached`, `NetworkError`. User cancel is not a failure reason. Contains no personal data.
+
 #### Intro / Success screens
 
 To configure whether to show intro/success screens, add the following to the builder:

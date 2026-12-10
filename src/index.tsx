@@ -4,7 +4,23 @@ const { KlippaIdentityVerificationSdk } = NativeModules;
 
 export default KlippaIdentityVerificationSdk
 
-export function startSession(builder: IdentityBuilder, sessionToken: string): Promise<void> {
+export interface FailureReason {
+    /** nfc, mrz, document_capture, document_validation, selfie or session */
+    step: string
+    reason: string
+    /** 1-based, Nth entry with the same step in this session */
+    attempt: number
+    /** epoch milliseconds */
+    timestamp: number
+}
+
+export interface IdentityResult {
+    /** Always present. Empty unless `isDebug` is true. */
+    failureReasons: Array<FailureReason>
+}
+
+/** Rejections also carry `userInfo.failureReasons` (empty unless `isDebug` is true). */
+export function startSession(builder: IdentityBuilder, sessionToken: string): Promise<IdentityResult> {
     return KlippaIdentityVerificationSdk.startSession(builder, sessionToken)
 }
 
