@@ -14,10 +14,6 @@ export interface FailureReason {
     timestamp: number
 }
 
-export interface IdentityResult {
-    failureReasons: Array<FailureReason>
-}
-
 /**
  * Resolves `null` (as before) unless `isDebug` is true, then `{ failureReasons }`
  * (read it with `getFailureReasons`). Rejections carry `userInfo.failureReasons`
@@ -31,7 +27,13 @@ export function startSession(builder: IdentityBuilder, sessionToken: string): Pr
 export function getFailureReasons(value: unknown): Array<FailureReason> {
     const v = value as any
     const reasons = v?.failureReasons ?? v?.userInfo?.failureReasons
-    return Array.isArray(reasons) ? reasons : []
+    if (!Array.isArray(reasons)) {
+        return []
+    }
+    return reasons.filter((r: any) =>
+        r !== null && typeof r === 'object' &&
+        typeof r.step === 'string' && typeof r.reason === 'string' &&
+        typeof r.attempt === 'number' && typeof r.timestamp === 'number')
 }
 
 export enum KIVLanguage {

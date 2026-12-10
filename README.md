@@ -179,7 +179,7 @@ identityBuilder.isDebug = true
 
 #### Failure reasons (debug mode)
 
-Set `identityBuilder.isDebug = true` (see above, no extra flag). Only then the result carries `failureReasons`: `{ step, reason, attempt, timestamp }[]` (`timestamp` is epoch ms). With `isDebug` off, results and errors are exactly as before (resolves `null`, no extra error fields). Requires native SDK versions that support failure reasons.
+Set `identityBuilder.isDebug = true` (see above, no extra flag). Only then the result carries `failureReasons`: `{ step, reason, attempt, timestamp }[]` (`timestamp` is epoch ms). With `isDebug` off, results and errors are exactly as before (resolves `null`, no extra error fields). `isDebug` also makes the native SDKs use the Klippa test backend; never ship with it on. Requires native SDK versions that support failure reasons.
 
 ```javascript
 import { startSession, getFailureReasons } from 'react-native-klippa-identity-verification-sdk';

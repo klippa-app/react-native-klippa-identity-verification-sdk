@@ -27,8 +27,12 @@ class KlippaIdentityVerificationSdk: NSObject {
         _builder = identityBuilder
 
         let viewController = identityBuilder.build()
-        let rootViewController = UIApplication.shared.keyWindow?.rootViewController
-        rootViewController?.show(viewController, sender: self)
+        guard let rootViewController = UIApplication.shared.keyWindow?.rootViewController else {
+            // Nothing to present on (same as before: the promise is not settled); do not keep the builder.
+            _builder = nil
+            return
+        }
+        rootViewController.show(viewController, sender: self)
 
     }
 
